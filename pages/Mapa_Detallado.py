@@ -5,7 +5,6 @@ import altair as alt
 import folium
 from folium.plugins import HeatMap, MarkerCluster
 from streamlit_folium import st_folium
-from data.regions import get_frailejon_regions
 
 st.set_page_config(
     page_title="Mapa Detallado - Impacto de Frailejones en Colombia",
@@ -69,11 +68,28 @@ def proyectar_paramos(paramos, years_ahead, view):
             D = p.get("frailejon_density", 50)
             t = 0
             h = 1  # paso temporal (años)
+            
+            # ===============================================
+            # MÉTODO NUMÉRICO: ECUACIONES DIFERENCIALES ORDINARIAS (EDO)
+            # Modelo de crecimiento logístico de la densidad de frailejones:
+            # dD/dt = r * D * (1 - D/K)
+            #
+            # Este modelo describe la dinámica poblacional de frailejones
+            # considerando su crecimiento limitado por la capacidad de carga K.
+            # ===============================================
 
             # Ecuación diferencial logística: dD/dt = r*D*(1 - D/K)
             def f(t, D):
                 return r * D * (1 - D / K)
 
+            # ===============================================
+            # Implementación del MÉTODO DE RUNGE-KUTTA de 4to orden (RK4)
+            # para resolver numéricamente la EDO anterior.
+            #
+            # Este método aproxima la solución con alta precisión en el tiempo,
+            # simulando la evolución de la densidad de frailejones año a año.
+            # ===============================================
+            
             # Resolver con Runge-Kutta 4
             for _ in range(years_ahead):
                 k1 = h * f(t, D)
@@ -96,6 +112,17 @@ def proyectar_paramos(paramos, years_ahead, view):
                 nuevo["risk"] = "Medio"
             else:
                 nuevo["risk"] = "Bajo"
+                
+            # ===============================================
+            # MODELOS DE REGRESIÓN NO LINEAL
+            # Se utiliza una función sigmoidal (logística) para modelar la
+            # respuesta de los servicios ecosistémicos (por ejemplo, la
+            # regulación hídrica) en función de la densidad D.
+            #
+            # R = 100 / (1 + e^(-0.1 * (D - 50)))
+            # Este tipo de modelo permite calibrar respuestas ecológicas
+            # no lineales, típicas de sistemas naturales.
+            # ===============================================
 
             # Servicios ecosistémicos
             import math
@@ -103,6 +130,10 @@ def proyectar_paramos(paramos, years_ahead, view):
             nuevo["water_regulation"] = round(R, 2)
             nuevo["carbon_capture"] = round(D * 0.1, 2)
             nuevo["biodiversity"] = round(70 + D * 0.3, 2)
+            
+            # (Opcional) Aquí podría aplicarse análisis de sensibilidad
+            # variando parámetros r y K para observar su impacto en la
+            # proyección de densidad → “análisis de sensibilidad paramétrica”.
 
         proyectados.append(nuevo)
 
@@ -140,7 +171,8 @@ with control_col2:
     frailejon_threshold = st.slider("Densidad mínima de frailejones (%)", min_value=0, max_value=100, value=20, step=5)
 
 # ==== Datos base + proyección ====
-paramos_base = get_frailejon_regions()
+df = pd.read_csv("data/paramos_completo.csv")
+paramos_base = df.to_dict(orient="records")
 paramos = proyectar_paramos(paramos_base, years_ahead, view)
 
 # Preparamos datos

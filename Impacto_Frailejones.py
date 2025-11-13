@@ -2,7 +2,6 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
-from data.regions import get_frailejon_regions
 import plotly.express as px
 from streamlit_folium import st_folium
 import streamlit.components.v1 as components
@@ -20,10 +19,12 @@ from visualizations import (
     plot_timeseries_forecast,
     create_risk_map
 )
-from data_module import get_initial_data
+
 from utils import get_emoji, add_vertical_space
 
-# Page configuration
+# Cargar el CSV con pandas
+df_paramos = pd.read_csv("data/paramos_completo.csv")
+
 st.set_page_config(
     page_title="Simulador de Impacto de Frailejones en Colombia",
     page_icon="🌿",
@@ -31,7 +32,6 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS para tema claro/verde natural
 st.markdown("""
 <style>
     .main {
@@ -310,8 +310,8 @@ with col1:
     )
 
     # Obtener dinámicamente la lista de páramos
-    paramos = get_frailejon_regions()
-    region_names = [p["name"] for p in paramos]  # extrae solo los nombres
+    df_paramos = pd.read_csv("data/paramos_completo.csv")
+    region_names = df_paramos["name"].tolist()  # extrae los nombres desde el CSV
     region_names.insert(0, "Todos los páramos")  # agregamos la opción general
 
     st.markdown("<h3>Parámetros del Ecosistema</h3>", unsafe_allow_html=True)
@@ -397,9 +397,15 @@ with col2:
     st.markdown("<div class='card'>", unsafe_allow_html=True)
     st.markdown("<h2 class='sub-header'>Impacto Calculador</h2>", unsafe_allow_html=True)
 
-    # Cargar lista de páramos con sus datos
-    paramos = get_frailejon_regions()
-    region_info = next((p for p in paramos if p["name"] == selected_region), None)
+    # Cargar lista de páramos desde el CSV
+    df_paramos = pd.read_csv("data/paramos_completo.csv")
+
+    # Obtener información de la región seleccionada
+    if selected_region != "Todos los páramos":
+        region_info = df_paramos[df_paramos["name"] == selected_region].iloc[0].to_dict()
+    else:
+        region_info = None
+
 
     # Valores base globales
     base_species = 3000
