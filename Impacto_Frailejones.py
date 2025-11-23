@@ -517,7 +517,10 @@ with col2:
     )
 
     if viz_type == "Gráfico 2D":
-        fig_relationship = plot_frailejon_crop_relationship(frailejon_population_percentage)
+        fig_relationship = plot_frailejon_crop_relationship(
+            frailejon_population_percentage,
+            years_to_simulate
+        )
         st.plotly_chart(fig_relationship, use_container_width=True)
 
         st.markdown("""
@@ -534,7 +537,11 @@ with col2:
         resilience_value
        )
             
-        fig_relationship_3d = plot_frailejon_crop_relationship_3d(frailejon_population_percentage, years_to_simulate)
+        fig_relationship_3d = plot_frailejon_crop_relationship_3d(
+            current_frailejon_percentage=frailejon_population_percentage,
+            years=years_to_simulate
+        )
+
         st.plotly_chart(fig_relationship_3d, use_container_width=True)
 
         st.markdown("""

@@ -115,136 +115,57 @@ def plot_frailejon_crop_relationship_3d(current_frailejon_percentage, years=10):
     
     return fig
 
-def plot_frailejon_crop_relationship(current_frailejon_percentage):
+def plot_frailejon_crop_relationship(current_frailejon_percentage, years_to_simulate):
     """
     Create an interactive plot showing the relationship between
-    frailejón population and ecosystem services.
-    
-    Parameters:
-    -----------
-    current_frailejon_percentage : float
-        Current frailejón population percentage to highlight
-        
-    Returns:
-    --------
-    plotly.graph_objects.Figure
-        Interactive plot
+    frailejón population and ecosystem services over simulated years.
     """
-    # Generate data points
+    # Range of frailejón percentages
     frailejon_percentages = np.arange(0, 101, 1)
-    ecosystem_services = [calculate_crop_production(p) for p in frailejon_percentages]
+    
+    # Factor de deterioro por año (puedes ajustarlo)
+    degradation_factor = max(0, 1 - (years_to_simulate * 0.015))
+    
+    # Adjusted ecosystem services
+    ecosystem_services = [
+        calculate_crop_production(p) * degradation_factor
+        for p in frailejon_percentages
+    ]
     
     # Create figure
     fig = go.Figure()
-    
-    # Add line with green color for frailejones
+
     fig.add_trace(go.Scatter(
         x=frailejon_percentages,
         y=ecosystem_services,
         mode='lines',
         name='Servicios Ecosistémicos',
         line=dict(color='#4CAF50', width=3),
-        hovertemplate='<b>Frailejones:</b> %{x}%<br><b>Servicios:</b> %{y:.1f}%<extra></extra>'
     ))
     
-    # Add point for current value
-    current_service = calculate_crop_production(current_frailejon_percentage)
+    # Current point
+    current_service = calculate_crop_production(current_frailejon_percentage) * degradation_factor
     fig.add_trace(go.Scatter(
         x=[current_frailejon_percentage],
         y=[current_service],
         mode='markers',
         name='Nivel actual',
         marker=dict(color='#FF5722', size=12, symbol='circle'),
-        hovertemplate='<b>Actual:</b> %{x}% frailejones<br><b>Servicios:</b> %{y:.1f}%<extra></extra>'
     ))
     
-    # Add threshold lines and areas for frailejones
-    fig.add_shape(
-        type="line",
-        x0=30, y0=0, x1=30, y1=100,
-        line=dict(color="red", width=2, dash="dash"),
-    )
-    
-    # Add annotations for threshold explanation
-    fig.add_annotation(
-        x=20, y=35,
-        text="Zona crítica<br>para páramos",
-        showarrow=False,
-        font=dict(color="red", size=10),
-        align="center"
-    )
-    
-    fig.add_annotation(
-        x=75, y=15,
-        text="Frailejones: plantas<br>clave de páramo",
-        showarrow=True,
-        font=dict(color="#2d5016", size=10),
-        align="center",
-        arrowcolor="#4CAF50"
-    )
-    
-    # Add title and axis labels
     fig.update_layout(
-        title="Relación entre Población de Frailejones y Servicios Ecosistémicos del Páramo",
+        title=f"Relación Frailejones vs Servicios Ecosistémicos (Simulación {years_to_simulate} años)",
         xaxis_title="Población de Frailejones (%)",
         yaxis_title="Servicios Ecosistémicos (%)",
         hovermode="x unified",
         template="plotly_white",
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=1.02,
-            xanchor="right",
-            x=1
-        ),
-        shapes=[
-            # Add rectangle for critical zone
-            dict(
-                type="rect",
-                xref="x",
-                yref="y",
-                x0=0,
-                y0=0,
-                x1=30,
-                y1=100,
-                fillcolor="rgba(255, 0, 0, 0.1)",
-                line_width=0,
-                layer="below"
-            ),
-            # Add rectangle for warning zone
-            dict(
-                type="rect",
-                xref="x",
-                yref="y",
-                x0=30,
-                y0=0,
-                x1=60,
-                y1=100,
-                fillcolor="rgba(255, 165, 0, 0.1)",
-                line_width=0,
-                layer="below"
-            ),
-            # Add rectangle for optimal zone
-            dict(
-                type="rect",
-                xref="x",
-                yref="y",
-                x0=60,
-                y0=0,
-                x1=100,
-                y1=100,
-                fillcolor="rgba(76, 175, 80, 0.1)",
-                line_width=0,
-                layer="below"
-            )
-        ]
     )
     
-    # Update axes
     fig.update_xaxes(range=[0, 100])
     fig.update_yaxes(range=[0, 105])
     
     return fig
+
 
 def plot_biodiversity_impact_3d(frailejon_percentage, ecosystem_resilience):
     """
